@@ -1,0 +1,49 @@
+@page "/"
+@namespace EventEase.Pages
+
+<PageTitle>Home - EventEase</PageTitle>
+
+<div class="page-header">
+    <h2>Welcome to EventEase</h2>
+</div>
+
+<div style="background-color: white; padding: 30px; border-radius: 8px; margin-bottom: 30px;">
+    <h3>Discover Amazing Events</h3>
+    <p>EventEase is your go-to platform for discovering and managing corporate and social events. Browse through our curated selection of events, register for the ones you're interested in, and manage your event calendar all in one place.</p>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 30px;">
+        <div style="background-color: #f0f8ff; padding: 20px; border-radius: 8px; border-left: 4px solid #0066cc;">
+            <h4>📋 Browse Events</h4>
+            <p>Explore a wide variety of corporate and social events happening near you.</p>
+            <a href="events" class="btn btn-primary" style="display: inline-block; margin-top: 10px;">View All Events</a>
+        </div>
+        
+        <div style="background-color: #f0fff0; padding: 20px; border-radius: 8px; border-left: 4px solid #28a745;">
+            <h4>✅ Easy Registration</h4>
+            <p>Register for events with just a few clicks and manage your registrations.</p>
+            <a href="my-registrations" class="btn btn-primary" style="display: inline-block; margin-top: 10px;">My Registrations</a>
+        </div>
+        
+        <div style="background-color: #fffaf0; padding: 20px; border-radius: 8px; border-left: 4px solid #ff9800;">
+            <h4>🎯 Event Details</h4>
+            <p>Get comprehensive information about events including date, location, and capacity.</p>
+            <a href="events" class="btn btn-primary" style="display: inline-block; margin-top: 10px;">Explore Events</a>
+        </div>
+    </div>
+</div>
+
+<div style="background-color: white; padding: 30px; border-radius: 8px;">
+    <h3>Featured Events</h3>
+    <p>Check out some of our upcoming featured events:</p>
+    <ul style="list-style-position: inside; color: #666;">
+        <li><strong>Annual Tech Conference 2026</strong> - March 15, 2026 @@ Singapore Convention Centre</li>
+        <li><strong>Digital Marketing Summit</strong> - April 10, 2026 @@ Orchard Road Business Hub</li>
+        <li><strong>Corporate Team Building</strong> - February 28, 2026 @@ Marina Bay Sands Resort</li>
+    </ul>
+    <p style="margin-top: 20px;">
+        <a href="events" style="font-weight: bold;">View all events →</a>
+    </p>
+</div>
+
+@code {
+}

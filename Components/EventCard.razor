@@ -1,0 +1,125 @@
+@using EventEase.Models
+@namespace EventEase.Components
+
+@if (IsValid)
+{
+    <div class="event-card">
+        <h3>@Event.Name</h3>
+        
+        <div class="event-details">
+            <div class="event-detail">
+                <strong>📅 Date:</strong>
+                <span class="event-detail-value">@FormattedDate</span>
+            </div>
+            
+            <div class="event-detail">
+                <strong>📍 Location:</strong>
+                <span class="event-detail-value">@Event.Location</span>
+            </div>
+            
+            <div class="event-detail">
+                <strong>🏷️ Category:</strong>
+                <span class="event-detail-value">@Event.Category</span>
+            </div>
+        </div>
+
+        <p style="color: #666; margin: 15px 0;">@Event.Description</p>
+
+        <div class="event-details">
+            <div class="event-detail">
+                <strong>👥 Capacity:</strong>
+                <span class="event-detail-value">@Event.RegisteredCount / @Event.Capacity</span>
+            </div>
+            
+            @if (IsAvailable)
+            {
+                <div class="event-detail">
+                    <strong>✅ Status:</strong>
+                    <span class="event-detail-value" style="color: green;">Available</span>
+                </div>
+            }
+            else
+            {
+                <div class="event-detail">
+                    <strong>❌ Status:</strong>
+                    <span class="event-detail-value" style="color: red;">Full</span>
+                </div>
+            }
+        </div>
+
+        <div class="event-actions">
+            <button class="btn btn-primary" @onclick="@(() => OnViewDetails.InvokeAsync(Event.Id))">
+                View Details
+            </button>
+            @if (IsAvailable)
+            {
+                <button class="btn btn-primary" @onclick="@(() => OnRegister.InvokeAsync(Event.Id))">
+                    Register Now
+                </button>
+            }
+            else
+            {
+                <button class="btn" disabled style="background-color: #ccc; color: #999;">
+                    Event Full
+                </button>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="event-card" style="background-color: #fff3cd; border: 1px solid #ffc107;">
+        <p style="color: #856404;">⚠️ Invalid event data. Please refresh the page.</p>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Event Event { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<int> OnViewDetails { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnRegister { get; set; }
+
+    // Computed properties for validation and performance
+    private bool IsValid => Event != null && ValidateEvent(Event);
+    
+    private bool IsAvailable => IsValid && Event.Capacity > Event.RegisteredCount;
+    
+    private string FormattedDate => IsValid && Event.Date != default ? 
+        Event.Date.ToString("dddd, MMMM dd, yyyy - h:mm tt") : "Date TBD";
+
+    /// <summary>
+    /// Validates event data to ensure integrity
+    /// </summary>
+    private bool ValidateEvent(Event evt)
+    {
+        // Null check
+        if (evt == null) return false;
+
+        // Validate required fields
+        if (string.IsNullOrWhiteSpace(evt.Name)) return false;
+        if (string.IsNullOrWhiteSpace(evt.Location)) return false;
+        if (string.IsNullOrWhiteSpace(evt.Category)) return false;
+        if (string.IsNullOrWhiteSpace(evt.Description)) return false;
+
+        // Validate numeric fields
+        if (evt.Id <= 0) return false;
+        if (evt.Capacity <= 0) return false;
+        if (evt.RegisteredCount < 0) return false;
+        
+        // Ensure RegisteredCount doesn't exceed Capacity
+        if (evt.RegisteredCount > evt.Capacity)
+        {
+            System.Diagnostics.Debug.WriteLine($"Warning: Event {evt.Id} has more registrations ({evt.RegisteredCount}) than capacity ({evt.Capacity})");
+            return false;
+        }
+
+        // Validate date is not in past (optional - for future events)
+        if (evt.Date == default) return false;
+
+        return true;
+    }
+}

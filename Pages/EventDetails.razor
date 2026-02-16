@@ -1,0 +1,298 @@
+@page "/event-details/{EventId:int}"
+@using EventEase.Models
+@using EventEase.Services
+@using EventEase.Components
+@namespace EventEase.Pages
+@inject EventService EventService
+@inject SessionService SessionService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Event Details - EventEase</PageTitle>
+
+@if (isLoading)
+{
+    <div class="page-header">
+        <h2>Loading...</h2>
+    </div>
+    <div class="loading-progress">
+        <span>Loading event details...</span>
+    </div>
+}
+else if (eventData == null)
+{
+    <div style="margin-bottom: 20px;">
+        <button class="btn btn-primary" @onclick="GoBack" style="background-color: #666;">
+            ← Back to Events
+        </button>
+    </div>
+
+    <div style="background-color: white; padding: 30px; border-radius: 8px; text-align: center;">
+        <h2 style="color: #d32f2f; margin-bottom: 20px;">404 - Event Not Found</h2>
+        <p style="font-size: 16px; color: #666; margin-bottom: 20px;">
+            The event you're looking for doesn't exist or may have been removed.
+        </p>
+        <p style="color: #999; font-size: 14px; margin-bottom: 30px;">
+            Event ID: @EventId
+        </p>
+        <button class="btn btn-primary" @onclick="GoBack">
+            ← Return to Events List
+        </button>
+    </div>
+}
+else if (!IsValidEvent(eventData))
+{
+    <div style="margin-bottom: 20px;">
+        <button class="btn btn-primary" @onclick="GoBack" style="background-color: #666;">
+            ← Back to Events
+        </button>
+    </div>
+
+    <div style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 30px; border-radius: 8px;">
+        <h2 style="color: #856404;">⚠️ Invalid Event Data</h2>
+        <p style="color: #856404; margin-bottom: 20px;">
+            The event data appears to be corrupted or incomplete. Please contact support or try again later.
+        </p>
+        <button class="btn btn-primary" @onclick="GoBack">
+            ← Return to Events List
+        </button>
+    </div>
+}
+else
+{
+    <div style="margin-bottom: 20px;">
+        <button class="btn btn-primary" @onclick="GoBack" style="background-color: #666;">
+            ← Back to Events
+        </button>
+    </div>
+
+    <div style="background-color: white; padding: 30px; border-radius: 8px;">
+        <h2>@eventData.Name</h2>
+        
+        <div style="background-color: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h4 style="color: #2c3e50; margin-bottom: 10px;">📅 Date & Time</h4>
+                    <p style="font-size: 16px; color: #333;">
+                        @eventData.Date.ToString("dddd, MMMM dd, yyyy")
+                        <br />
+                        <small>@eventData.Date.ToString("h:mm tt")</small>
+                    </p>
+                </div>
+                
+                <div>
+                    <h4 style="color: #2c3e50; margin-bottom: 10px;">📍 Location</h4>
+                    <p style="font-size: 16px; color: #333;">@eventData.Location</p>
+                </div>
+
+                <div>
+                    <h4 style="color: #2c3e50; margin-bottom: 10px;">🏷️ Category</h4>
+                    <p style="font-size: 16px; color: #333;">@eventData.Category</p>
+                </div>
+
+                <div>
+                    <h4 style="color: #2c3e50; margin-bottom: 10px;">👥 Capacity</h4>
+                    <p style="font-size: 16px; color: #333;">
+                        @eventData.RegisteredCount / @eventData.Capacity 
+                        <br />
+                        <small>(@CalculateCapacityPercentage()% Full)</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <h3 style="color: #2c3e50; margin-top: 30px;">Description</h3>
+        <p style="line-height: 1.8; color: #555;">@eventData.Description</p>
+
+        <div style="background-color: #e3f2fd; padding: 15px; border-radius: 8px; border-left: 4px solid #0066cc; margin: 20px 0;">
+            @if (eventData.Capacity > eventData.RegisteredCount)
+            {
+                <strong style="color: #0066cc;">✅ Spaces Available</strong>
+                <p style="margin-top: 5px; color: #333;">@(eventData.Capacity - eventData.RegisteredCount) seats remaining</p>
+            }
+            else
+            {
+                <strong style="color: #d32f2f;">❌ Event Full</strong>
+                <p style="margin-top: 5px; color: #333;">This event has reached maximum capacity</p>
+            }
+        </div>
+
+        <div style="margin-top: 30px; display: flex; gap: 10px;">
+            @if (!showRegistrationForm)
+            {
+                @if (eventData.Capacity > eventData.RegisteredCount)
+                {
+                    <button class="btn btn-primary" @onclick="ShowRegistrationForm">
+                        ✅ Register for This Event
+                    </button>
+                }
+                else
+                {
+                    <button class="btn" disabled style="background-color: #ccc; color: #999;">
+                        Event Full - Cannot Register
+                    </button>
+                }
+            }
+            else
+            {
+                <button class="btn" style="background-color: #666; color: white;" @onclick="HideRegistrationForm">
+                    ← Cancel Registration
+                </button>
+            }
+            <button class="btn" style="background-color: #666; color: white;" @onclick="GoBack">
+                Back to Events
+            </button>
+        </div>
+
+        @if (showRegistrationForm)
+        {
+            <div style="margin-top: 30px;">
+                <RegistrationForm OnRegistrationComplete="HandleRegistrationComplete" OnCancel="HideRegistrationForm" />
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="success-message" style="margin-top: 20px;">
+                @successMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="error-message" style="margin-top: 20px;">
+                @errorMessage
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private Event? eventData;
+    private bool isLoading = true;
+    private bool showRegistrationForm = false;
+    private string successMessage = string.Empty;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isLoading = true;
+            
+            // Validate EventId parameter
+            if (EventId <= 0)
+            {
+                eventData = null;
+                isLoading = false;
+                return;
+            }
+
+            eventData = await EventService.GetEventByIdAsync(EventId);
+            isLoading = false;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error loading event: {ex.Message}");
+            eventData = null;
+            isLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// Validates event data integrity
+    /// </summary>
+    private bool IsValidEvent(Event evt)
+    {
+        if (evt == null) return false;
+        if (string.IsNullOrWhiteSpace(evt.Name)) return false;
+        if (string.IsNullOrWhiteSpace(evt.Location)) return false;
+        if (evt.Id <= 0) return false;
+        if (evt.Capacity <= 0) return false;
+        if (evt.RegisteredCount < 0) return false;
+        if (evt.RegisteredCount > evt.Capacity) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Calculates capacity percentage with safety checks
+    /// </summary>
+    private string CalculateCapacityPercentage()
+    {
+        if (eventData == null || eventData.Capacity <= 0) return "0";
+        var percentage = ((double)eventData.RegisteredCount / eventData.Capacity * 100);
+        return Math.Min(percentage, 100).ToString("F0");
+    }
+
+    private void ShowRegistrationForm()
+    {
+        showRegistrationForm = true;
+        successMessage = string.Empty;
+        errorMessage = string.Empty;
+        StateHasChanged();
+    }
+
+    private void HideRegistrationForm()
+    {
+        showRegistrationForm = false;
+        successMessage = string.Empty;
+        errorMessage = string.Empty;
+        StateHasChanged();
+    }
+
+    private async Task HandleRegistrationComplete(UserRegistration registration)
+    {
+        try
+        {
+            // Create session for user
+            var sessionUser = await SessionService.CreateSessionAsync(registration);
+            
+            if (sessionUser == null)
+            {
+                errorMessage = "Failed to create user session";
+                System.Diagnostics.Debug.WriteLine("❌ Session creation failed");
+                return;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"✅ Session created for {registration.FullName}");
+
+            // Track event registration in session
+            await SessionService.TrackEventRegistrationAsync(EventId);
+
+            // Register for event in service
+            var success = await EventService.RegisterForEventAsync(EventId);
+            
+            if (success && eventData != null)
+            {
+                successMessage = $"✅ Welcome {registration.FirstName}! You're successfully registered for {eventData.Name}";
+                errorMessage = string.Empty;
+                showRegistrationForm = false;
+                
+                // Refresh event data
+                eventData = await EventService.GetEventByIdAsync(EventId);
+                StateHasChanged();
+                
+                System.Diagnostics.Debug.WriteLine($"✅ Registration successful for {registration.FullName}");
+            }
+            else
+            {
+                errorMessage = "Registration failed. Please try again.";
+                successMessage = string.Empty;
+                System.Diagnostics.Debug.WriteLine("❌ Registration failed");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error: {ex.Message}");
+            errorMessage = $"An error occurred: {ex.Message}";
+            successMessage = string.Empty;
+        }
+    }
+
+    private void GoBack()
+    {
+        NavigationManager.NavigateTo("/events");
+    }
+}

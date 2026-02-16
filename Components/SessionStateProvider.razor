@@ -1,0 +1,118 @@
+@using EventEase.Models
+@using EventEase.Services
+@using Microsoft.AspNetCore.Components
+@implements IAsyncDisposable
+@namespace EventEase.Components
+@inject SessionService SessionService
+
+<CascadingValue Value="this">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    /// <summary>
+    /// Currently logged-in user
+    /// </summary>
+    public SessionUser CurrentUser { get; set; }
+
+    /// <summary>
+    /// Is user authenticated
+    /// </summary>
+    public bool IsAuthenticated => CurrentUser != null;
+
+    /// <summary>
+    /// User's registered events
+    /// </summary>
+    public List<int> UserRegistrations { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Restore session if exists
+            CurrentUser = await SessionService.GetCurrentUserAsync();
+            
+            if (CurrentUser != null)
+            {
+                UserRegistrations = await SessionService.GetUserRegistrationsAsync();
+            }
+
+            // Subscribe to session changes
+            SessionService.OnSessionChanged += OnSessionChanged;
+            SessionService.OnUserLoggedIn += OnUserLoggedIn;
+            SessionService.OnUserLoggedOut += OnUserLoggedOut;
+
+            System.Diagnostics.Debug.WriteLine("SessionStateProvider initialized");
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error initializing session: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Called when session state changes
+    /// </summary>
+    private void OnSessionChanged()
+    {
+        System.Diagnostics.Debug.WriteLine("Session state changed");
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Called when user logs in
+    /// </summary>
+    private void OnUserLoggedIn()
+    {
+        System.Diagnostics.Debug.WriteLine("User logged in");
+        var user = SessionService.GetCurrentUserAsync().Result;
+        CurrentUser = user;
+        UserRegistrations = SessionService.GetUserRegistrationsAsync().Result;
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Called when user logs out
+    /// </summary>
+    private void OnUserLoggedOut()
+    {
+        System.Diagnostics.Debug.WriteLine("User logged out");
+        CurrentUser = null;
+        UserRegistrations = new();
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Manually update session (useful after registration)
+    /// </summary>
+    public async Task UpdateSessionAsync()
+    {
+        CurrentUser = await SessionService.GetCurrentUserAsync();
+        UserRegistrations = await SessionService.GetUserRegistrationsAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Logout current user
+    /// </summary>
+    public async Task LogoutAsync()
+    {
+        await SessionService.ClearSessionAsync();
+        CurrentUser = null;
+        UserRegistrations = new();
+        StateHasChanged();
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        if (SessionService != null)
+        {
+            SessionService.OnSessionChanged -= OnSessionChanged;
+            SessionService.OnUserLoggedIn -= OnUserLoggedIn;
+            SessionService.OnUserLoggedOut -= OnUserLoggedOut;
+        }
+    }
+}

@@ -1,0 +1,235 @@
+@using EventEase.Models
+@namespace EventEase.Components
+
+<div class="registration-form-container">
+    <div class="form-header">
+        <h3>📝 Event Registration</h3>
+        <p>Please fill in your details to complete your registration</p>
+    </div>
+
+    <div class="registration-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="firstName">First Name *</label>
+                <input type="text" 
+                       id="firstName"
+                       @bind="registration.FirstName" 
+                       placeholder="Enter your first name"
+                       class="form-control" />
+                @if (fieldErrors.ContainsKey(nameof(UserRegistration.FirstName)))
+                {
+                    <span class="error-message">@fieldErrors[nameof(UserRegistration.FirstName)]</span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="lastName">Last Name *</label>
+                <input type="text" 
+                       id="lastName"
+                       @bind="registration.LastName" 
+                       placeholder="Enter your last name"
+                       class="form-control" />
+                @if (fieldErrors.ContainsKey(nameof(UserRegistration.LastName)))
+                {
+                    <span class="error-message">@fieldErrors[nameof(UserRegistration.LastName)]</span>
+                }
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input type="email" 
+                   id="email"
+                   @bind="registration.Email" 
+                   placeholder="your.email@company.com"
+                   class="form-control" />
+            @if (fieldErrors.ContainsKey(nameof(UserRegistration.Email)))
+            {
+                <span class="error-message">@fieldErrors[nameof(UserRegistration.Email)]</span>
+            }
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="phone">Phone Number *</label>
+                <input type="tel" 
+                       id="phone"
+                       @bind="registration.Phone" 
+                       placeholder="+1 (555) 123-4567"
+                       class="form-control" />
+                @if (fieldErrors.ContainsKey(nameof(UserRegistration.Phone)))
+                {
+                    <span class="error-message">@fieldErrors[nameof(UserRegistration.Phone)]</span>
+                }
+            </div>
+
+            <div class="form-group">
+                <label for="company">Company *</label>
+                <input type="text" 
+                       id="company"
+                       @bind="registration.Company" 
+                       placeholder="Your company name"
+                       class="form-control" />
+                @if (fieldErrors.ContainsKey(nameof(UserRegistration.Company)))
+                {
+                    <span class="error-message">@fieldErrors[nameof(UserRegistration.Company)]</span>
+                }
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="jobTitle">Job Title (Optional)</label>
+            <input type="text" 
+                   id="jobTitle"
+                   @bind="registration.JobTitle" 
+                   placeholder="e.g., Software Engineer, Manager, etc."
+                   class="form-control" />
+        </div>
+
+        @if (!string.IsNullOrEmpty(generalError))
+        {
+            <div class="alert alert-error">
+                ❌ @generalError
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success">
+                ✅ @successMessage
+            </div>
+        }
+
+        <div class="form-actions">
+            <button @onclick="HandleSubmit" 
+                    class="btn btn-primary"
+                    disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <span>Processing Registration...</span>
+                }
+                else
+                {
+                    <span>✓ Complete Registration</span>
+                }
+            </button>
+
+            @if (OnCancel.HasDelegate)
+            {
+                <button @onclick="HandleCancel" 
+                        class="btn btn-secondary"
+                        disabled="@isSubmitting">
+                    Cancel
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<UserRegistration> OnRegistrationComplete { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private UserRegistration registration = new UserRegistration();
+    private Dictionary<string, string> fieldErrors = new();
+    private string generalError = "";
+    private string successMessage = "";
+    private bool isSubmitting = false;
+
+    private void ClearFieldError(string fieldName)
+    {
+        if (fieldErrors.ContainsKey(fieldName))
+        {
+            fieldErrors.Remove(fieldName);
+        }
+    }
+
+    private void ValidateField(string fieldName)
+    {
+        var error = registration.GetValidationError(fieldName);
+        if (!string.IsNullOrEmpty(error))
+        {
+            fieldErrors[fieldName] = error;
+        }
+        else
+        {
+            ClearFieldError(fieldName);
+        }
+    }
+
+    private bool ValidateForm()
+    {
+        fieldErrors.Clear();
+        generalError = "";
+
+        // Validate each field
+        ValidateField(nameof(UserRegistration.FirstName));
+        ValidateField(nameof(UserRegistration.LastName));
+        ValidateField(nameof(UserRegistration.Email));
+        ValidateField(nameof(UserRegistration.Phone));
+        ValidateField(nameof(UserRegistration.Company));
+
+        // Check if overall registration is valid
+        if (!registration.IsValid())
+        {
+            if (fieldErrors.Count == 0)
+            {
+                generalError = "Please check your information and try again.";
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task HandleSubmit()
+    {
+        generalError = "";
+        successMessage = "";
+
+        if (!ValidateForm())
+        {
+            System.Diagnostics.Debug.WriteLine("❌ Form validation failed");
+            StateHasChanged();
+            return;
+        }
+
+        isSubmitting = true;
+
+        try
+        {
+            System.Diagnostics.Debug.WriteLine($"✅ Registration submitted for {registration.FullName}");
+            successMessage = $"Thank you {registration.FirstName}! Your registration has been processed.";
+            
+            // Call the callback
+            await OnRegistrationComplete.InvokeAsync(registration);
+
+            // Reset form after short delay
+            await Task.Delay(1500);
+            registration = new UserRegistration();
+            fieldErrors.Clear();
+            successMessage = "";
+        }
+        catch (Exception ex)
+        {
+            generalError = $"An error occurred: {ex.Message}";
+            System.Diagnostics.Debug.WriteLine($"❌ Error during registration: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task HandleCancel()
+    {
+        registration = new UserRegistration();
+        fieldErrors.Clear();
+        generalError = "";
+        successMessage = "";
+        await OnCancel.InvokeAsync();
+    }
+}

@@ -1,0 +1,91 @@
+@page "/events"
+@using EventEase.Models
+@using EventEase.Services
+@using EventEase.Components
+@namespace EventEase.Pages
+@inject EventService EventService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Events - EventEase</PageTitle>
+
+<div class="page-header">
+    <h2>Upcoming Events</h2>
+    <p>Browse and register for our upcoming events</p>
+</div>
+
+@if (events == null)
+{
+    <div class="loading-progress">
+        <span>Loading events...</span>
+    </div>
+}
+else if (events.Count == 0)
+{
+    <div style="background-color: white; padding: 20px; border-radius: 8px; text-align: center;">
+        <p>No events found.</p>
+    </div>
+}
+else
+{
+    <div class="events-grid">
+        @foreach (var evt in events)
+        {
+            <EventCard Event="evt" 
+                       OnViewDetails="HandleViewDetails" 
+                       OnRegister="HandleRegister" />
+        }
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div class="success-message">
+        @successMessage
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="error-message">
+        @errorMessage
+    </div>
+}
+
+@code {
+    private List<Event> events = new();
+    private string successMessage = string.Empty;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        events = await EventService.GetAllEventsAsync();
+    }
+
+    private void HandleViewDetails(int eventId)
+    {
+        NavigationManager.NavigateTo($"/event-details/{eventId}");
+    }
+
+    private async Task HandleRegister(int eventId)
+    {
+        var success = await EventService.RegisterForEventAsync(eventId);
+        if (success)
+        {
+            successMessage = "Successfully registered for the event!";
+            errorMessage = string.Empty;
+            events = await EventService.GetAllEventsAsync();
+            StateHasChanged();
+            await Task.Delay(5000);
+            successMessage = string.Empty;
+            StateHasChanged();
+        }
+        else
+        {
+            errorMessage = "Failed to register. The event might be full.";
+            successMessage = string.Empty;
+            await Task.Delay(5000);
+            errorMessage = string.Empty;
+            StateHasChanged();
+        }
+    }
+}

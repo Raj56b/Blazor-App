@@ -1,0 +1,260 @@
+@using EventEase.Models
+@using EventEase.Services
+@namespace EventEase.Components
+@implements IAsyncDisposable
+
+<div class="attendance-tracker-container">
+    <div class="tracker-header">
+        <h3>📋 Event Check-In</h3>
+        <span class="check-in-badge">@checkedInCount / @registeredCount Checked In</span>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading-spinner">
+            <p>Loading attendance data...</p>
+        </div>
+    }
+    else
+    {
+        <div class="check-in-form">
+            <div class="form-group">
+                <label>Email Address *</label>
+                <input type="email" 
+                       @bind="checkinEmail" 
+                       placeholder="Enter your email"
+                       class="form-control" />
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" 
+                           @bind="checkinName" 
+                           placeholder="Enter your name"
+                           class="form-control" />
+                </div>
+
+                <div class="form-group">
+                    <label>Company *</label>
+                    <input type="text" 
+                           @bind="checkinCompany" 
+                           placeholder="Enter your company"
+                           class="form-control" />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-error">
+                    ❌ @errorMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(successMessage))
+            {
+                <div class="alert alert-success">
+                    ✅ @successMessage
+                </div>
+            }
+
+            <button @onclick="HandleCheckIn" 
+                    class="btn btn-primary"
+                    disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <span>Processing...</span>
+                }
+                else
+                {
+                    <span>✓ Check In</span>
+                }
+            </button>
+        </div>
+
+        <div class="attendance-stats">
+            <div class="stat-card">
+                <div class="stat-value">@checkedInCount</div>
+                <div class="stat-label">Checked In</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-value">@registeredCount</div>
+                <div class="stat-label">Registered</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-value">@checkInRate.ToString("F1")%</div>
+                <div class="stat-label">Check-in Rate</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-value">@noShowCount</div>
+                <div class="stat-label">No-shows</div>
+            </div>
+        </div>
+
+        <div class="recent-checkins">
+            <h4>Recent Check-ins</h4>
+            @if (attendanceRecords.Count == 0)
+            {
+                <p class="no-data">No check-ins yet</p>
+            }
+            else
+            {
+                <div class="checkin-list">
+                    @foreach (var record in attendanceRecords.Take(5))
+                    {
+                        <div class="checkin-item">
+                            <div class="checkin-info">
+                                <span class="checkin-name">@record.UserName</span>
+                                <span class="checkin-email">@record.UserEmail</span>
+                            </div>
+                            <div class="checkin-time">
+                                @record.GetFormattedCheckInTime()
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    [Inject]
+    public EventService EventService { get; set; }
+
+    [Inject]
+    public AttendanceService AttendanceService { get; set; }
+
+    // Form fields
+    private string checkinEmail = "";
+    private string checkinName = "";
+    private string checkinCompany = "";
+
+    // UI state
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private string errorMessage = "";
+    private string successMessage = "";
+
+    // Data
+    private List<AttendanceRecord> attendanceRecords = new();
+    private int checkedInCount = 0;
+    private int registeredCount = 0;
+    private int noShowCount = 0;
+    private double checkInRate = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadAttendanceData();
+            AttendanceService.OnAttendanceChanged += OnAttendanceChanged;
+            isLoading = false;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error initializing: {ex.Message}");
+            isLoading = false;
+        }
+    }
+
+    private async Task LoadAttendanceData()
+    {
+        attendanceRecords = await AttendanceService.GetEventAttendanceAsync(EventId);
+        var stats = await AttendanceService.GetAttendanceStatsAsync(EventId);
+
+        if (stats != null)
+        {
+            checkedInCount = stats.TotalCheckedIn;
+            registeredCount = stats.TotalRegistered;
+            noShowCount = stats.NoShowCount;
+            checkInRate = stats.CheckInRate;
+        }
+    }
+
+    private async Task HandleCheckIn()
+    {
+        errorMessage = "";
+        successMessage = "";
+
+        // Validation
+        if (string.IsNullOrWhiteSpace(checkinEmail))
+        {
+            errorMessage = "Email is required";
+            return;
+        }
+
+        if (!checkinEmail.Contains("@"))
+        {
+            errorMessage = "Please enter a valid email";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(checkinName))
+        {
+            errorMessage = "Name is required";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(checkinCompany))
+        {
+            errorMessage = "Company is required";
+            return;
+        }
+
+        isSubmitting = true;
+
+        try
+        {
+            var success = await AttendanceService.RecordCheckInAsync(
+                EventId, 
+                checkinEmail, 
+                checkinName, 
+                checkinCompany
+            );
+
+            if (success)
+            {
+                successMessage = $"✅ Welcome {checkinName}! You have been checked in.";
+                checkinEmail = "";
+                checkinName = "";
+                checkinCompany = "";
+                
+                await LoadAttendanceData();
+                StateHasChanged();
+            }
+            else
+            {
+                errorMessage = "Check-in failed. You may already be checked in.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"An error occurred: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async void OnAttendanceChanged()
+    {
+        await LoadAttendanceData();
+        StateHasChanged();
+    }
+
+    async ValueTask IAsyncDisposable.DisposeAsync()
+    {
+        if (AttendanceService != null)
+        {
+            AttendanceService.OnAttendanceChanged -= OnAttendanceChanged;
+        }
+    }
+}

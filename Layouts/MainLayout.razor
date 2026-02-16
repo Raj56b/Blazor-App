@@ -1,0 +1,30 @@
+@using Microsoft.AspNetCore.Components
+@namespace EventEase.Layouts
+
+@inherits LayoutComponentBase
+
+<div class="navbar">
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>🎉 EventEase</h1>
+            <nav class="nav-group">
+                <NavLink href="" Match="NavLinkMatch.All">
+                    🏠 Home
+                </NavLink>
+                <NavLink href="events">
+                    📋 Events
+                </NavLink>
+                <NavLink href="my-registrations">
+                    ✅ My Registrations
+                </NavLink>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    @Body
+</div>
+
+@code {
+}

@@ -1,0 +1,84 @@
+@page "/my-registrations"
+@using EventEase.Models
+@using EventEase.Services
+@namespace EventEase.Pages
+@inject EventService EventService
+@inject NavigationManager NavigationManager
+
+<PageTitle>My Registrations - EventEase</PageTitle>
+
+<div class="page-header">
+    <h2>My Event Registrations</h2>
+    <p>View and manage your registered events</p>
+</div>
+
+@if (events == null)
+{
+    <div class="loading-progress">
+        <span>Loading your registrations...</span>
+    </div>
+}
+else if (userRegistrations.Count == 0)
+{
+    <div style="background-color: white; padding: 30px; border-radius: 8px; text-align: center;">
+        <h3 style="color: #666;">No Registrations Yet</h3>
+        <p style="color: #999; margin-bottom: 20px;">You haven't registered for any events yet.</p>
+        <a href="events" class="btn btn-primary">Browse Events</a>
+    </div>
+}
+else
+{
+    <div style="background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+        <h3>You are registered for @userRegistrations.Count event(s)</h3>
+    </div>
+
+    <div class="events-grid">
+        @foreach (var evt in userRegistrations)
+        {
+            <div class="event-card">
+                <h3>@evt.Name</h3>
+                
+                <div class="event-details">
+                    <div class="event-detail">
+                        <strong>📅 Date:</strong>
+                        <span class="event-detail-value">@evt.Date.ToString("dddd, MMMM dd, yyyy - h:mm tt")</span>
+                    </div>
+                    
+                    <div class="event-detail">
+                        <strong>📍 Location:</strong>
+                        <span class="event-detail-value">@evt.Location</span>
+                    </div>
+                </div>
+
+                <div class="event-actions">
+                    <button class="btn btn-primary" @onclick="@((e) => ViewEventDetails(evt.Id))">
+                        View Full Details
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div style="margin-top: 30px; text-align: center;">
+        <a href="events" class="btn btn-primary">Browse More Events</a>
+    </div>
+}
+
+@code {
+    private List<Event>? events;
+    private List<Event> userRegistrations = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        events = await EventService.GetAllEventsAsync();
+        if (events != null)
+        {
+            userRegistrations = events.Where(e => e.RegisteredCount > 0).ToList();
+        }
+    }
+
+    private void ViewEventDetails(int eventId)
+    {
+        NavigationManager.NavigateTo($"/event-details/{eventId}");
+    }
+}

@@ -1,0 +1,34 @@
+@using Microsoft.AspNetCore.Components.Routing
+@namespace EventEase
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EventEase - Event Management</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>Not Found</PageTitle>
+            <MainLayout>
+                <div class="container">
+                    <h1>Page Not Found</h1>
+                    <p>Sorry, there's nothing at this address.</p>
+                    <a href="">Return to Home</a>
+                </div>
+            </MainLayout>
+        </NotFound>
+    </Router>
+</body>
+</html>
+
+@code {
+}

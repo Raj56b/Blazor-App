@@ -1,0 +1,81 @@
+@using EventEase.Models
+@namespace EventEase.Components
+
+<div class="session-info-container">
+    @if (IsAuthenticated)
+    {
+        <div class="session-logged-in">
+            <div class="user-greeting">
+                <h4>👤 Welcome, @CurrentUser.FullName</h4>
+            </div>
+
+            <div class="user-details">
+                <div class="detail-item">
+                    <span class="label">📧 Email:</span>
+                    <span class="value">@CurrentUser.Email</span>
+                </div>
+
+                <div class="detail-item">
+                    <span class="label">🏢 Company:</span>
+                    <span class="value">@CurrentUser.Company</span>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(CurrentUser.JobTitle))
+                {
+                    <div class="detail-item">
+                        <span class="label">💼 Job Title:</span>
+                        <span class="value">@CurrentUser.JobTitle</span>
+                    </div>
+                }
+
+                <div class="detail-item">
+                    <span class="label">📋 Events Registered:</span>
+                    <span class="value badge">@CurrentUser.RegisteredEventIds.Count</span>
+                </div>
+
+                <div class="detail-item">
+                    <span class="label">🕐 Session Started:</span>
+                    <span class="value">@CurrentUser.LoginTime.ToString("g")</span>
+                </div>
+            </div>
+
+            <div class="session-actions">
+                <button class="btn btn-small btn-primary" @onclick="ShowRegistrations">
+                    📋 View My Registrations
+                </button>
+                <button class="btn btn-small btn-logout" @onclick="HandleLogout">
+                    🔓 Logout
+                </button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="session-logged-out">
+            <p class="not-logged-in">👤 Not logged in</p>
+            <p class="help-text">Register for an event to create your session</p>
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    public SessionStateProvider SessionProvider { get; set; }
+
+    [Inject]
+    public NavigationManager NavigationManager { get; set; }
+
+    public SessionUser CurrentUser => SessionProvider?.CurrentUser;
+    public bool IsAuthenticated => SessionProvider?.IsAuthenticated ?? false;
+
+    private async Task HandleLogout()
+    {
+        await SessionProvider.LogoutAsync();
+        NavigationManager.NavigateTo("/events", forceLoad: false);
+    }
+
+    private void ShowRegistrations()
+    {
+        NavigationManager.NavigateTo("/my-registrations");
+    }
+}
